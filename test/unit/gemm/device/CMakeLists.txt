@@ -343,6 +343,7 @@ cutlass_test_unit_gemm_device_add_executable(
   cutlass_test_unit_gemm_device_tensorop_sm90_ptr_array
   sm90_gemm_f16_f16_f16_tensor_op_f32_ptr_array.cu
   sm90_gemm_f16_f16_f16_tensor_op_f32_ptr_array_pingpong.cu
+  sm90_gemm_ptrarray_can_implement_stride_alignment.cu
 )
 
 # Group Gemm test

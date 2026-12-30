@@ -41,6 +41,7 @@
 #include "cutlass/layout/tensor.h"
 #include "cutlass/numeric_types.h"
 #include "cutlass/detail/collective.hpp"
+#include <type_traits>
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -416,6 +417,40 @@ CUTLASS_HOST_DEVICE constexpr
 bool
 check_alignment(Shape const& shape, Stride const& stride) {
   return check_alignment<Alignment>(cute::make_layout(shape, stride));
+}
+
+// Stride of group `group_idx` as the TMA descriptor will be built with it.
+// `StrideOrPtr` is either a stride value (batched / array GEMM, every group shares
+// one stride) or a pointer to a per-group stride array (ptr-array / grouped GEMM).
+// Device-resident stride arrays are copied one entry at a time so a host-side
+// can_implement() never dereferences device memory.
+template <class StrideOrPtr>
+CUTLASS_HOST
+cute::remove_pointer_t<StrideOrPtr>
+get_group_stride(StrideOrPtr const& strides, int group_idx) {
+  using Stride = cute::remove_pointer_t<StrideOrPtr>;
+  if constexpr (std::is_pointer<StrideOrPtr>::value) {
+    if (strides == nullptr) {
+      return Stride{};
+    }
+#if defined(__CUDACC__)
+    cudaPointerAttributes attributes{};
+    if (cudaPointerGetAttributes(&attributes, strides) == cudaSuccess &&
+        attributes.type == cudaMemoryTypeDevice) {
+      Stride host_stride{};
+      cudaStreamCaptureMode capture_mode = cudaStreamCaptureModeRelaxed;
+      cudaThreadExchangeStreamCaptureMode(&capture_mode);
+      cudaMemcpy(&host_stride, strides + group_idx, sizeof(Stride), cudaMemcpyDeviceToHost);
+      cudaThreadExchangeStreamCaptureMode(&capture_mode);
+      return host_stride;
+    }
+#endif
+    return strides[group_idx];
+  }
+  else {
+    (void) group_idx;
+    return strides;
+  }
 }
 
 template<int B, int M, int S>

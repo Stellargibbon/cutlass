@@ -458,15 +458,15 @@ public:
   static bool
   can_implement(
       ProblemShape problem_shape,
-      [[maybe_unused]] Arguments const& args) {
+      Arguments const& args) {
     constexpr int tma_alignment_bits = 128;
     auto [M,N,K,L] = problem_shape.get_host_problem_shape(0);
 
     bool implementable = true;
     constexpr int min_tma_aligned_elements_A = tma_alignment_bits / cutlass::sizeof_bits<ElementA>::value;
-    implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_A>(cute::make_shape(M,K,L), StrideA{});
+    implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_A>(cute::make_shape(M,K,L), cutlass::detail::get_group_stride(args.dA, 0));
     constexpr int min_tma_aligned_elements_B = tma_alignment_bits / cutlass::sizeof_bits<ElementB>::value;
-    implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_B>(cute::make_shape(N,K,L), StrideB{});
+    implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_B>(cute::make_shape(N,K,L), cutlass::detail::get_group_stride(args.dB, 0));
 
     if (!implementable) {
       CUTLASS_TRACE_HOST("  CAN IMPLEMENT: Problem Size doesn't meet the minimum alignment requirements for TMA.\n");

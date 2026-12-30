@@ -392,7 +392,7 @@ public:
   static bool
   can_implement(
       ProblemShape problem_shape,
-      [[maybe_unused]] Arguments const& args) {
+      Arguments const& args) {
 
     bool implementable = true;
     bool fusion_implementable = true;
@@ -405,13 +405,13 @@ public:
         if constexpr (is_destination_supported) {
           constexpr int tma_alignment_bits_D = cutlass::detail::get_output_alignment_bits<ElementD>();
           constexpr int min_tma_aligned_elements_D = tma_alignment_bits_D / cutlass::sizeof_bits<ElementD>::value;
-          implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_D>(cute::make_shape(M,N,L), InternalStrideD{});
+          implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_D>(cute::make_shape(M,N,L), cutlass::detail::get_group_stride(args.dD, i));
         }
 
         if constexpr (is_source_supported) {
           constexpr int tma_alignment_bits_C = cutlass::detail::get_input_alignment_bits<ElementC>();
           constexpr int min_tma_aligned_elements_C = tma_alignment_bits_C / cutlass::sizeof_bits<ElementC>::value;
-          implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_C>(cute::make_shape(M,N,L), InternalStrideC{});
+          implementable = implementable && cutlass::detail::check_alignment<min_tma_aligned_elements_C>(cute::make_shape(M,N,L), cutlass::detail::get_group_stride(args.dC, i));
         }
 
         fusion_implementable = fusion_implementable && FusionCallbacks::can_implement(problem_shape_MNKL, args.thread);
